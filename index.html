@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Music Texture Creator</title>
+<style>
+:root{color-scheme:dark;--bg:#080b09;--panel:#111813;--panel2:#17221a;--green:#1ed760;--muted:#9ba99f;--line:#26352b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#14251a 0,#080b09 48%);color:#f4fff6;font:15px system-ui,Segoe UI,Arial}
+header{padding:28px 18px 18px;max-width:980px;margin:auto}header small{color:var(--green);font-weight:800;letter-spacing:2px}h1{font-size:clamp(27px,5vw,42px);margin:8px 0}header p{color:var(--muted);margin:0}
+main{max-width:980px;margin:auto;padding:0 16px 50px}.panel{background:linear-gradient(145deg,#121b15,#0e130f);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 14px 35px #0005}
+h2{font-size:18px;margin:0 0 13px}.hint{color:var(--muted);font-size:13px;line-height:1.5}.drop{border:1.5px dashed #45614c;border-radius:14px;padding:23px;text-align:center;background:#0c130e;cursor:pointer}.drop:hover{border-color:var(--green)}input,button{font:inherit}input[type=file]{display:none}.btn{border:0;border-radius:999px;background:var(--green);color:#061108;font-weight:800;padding:12px 18px;cursor:pointer}.btn:disabled{opacity:.45;cursor:not-allowed}.btn.secondary{background:#26372b;color:#e9ffed}.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.filetag{color:var(--green);font-size:13px;margin-top:10px;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.field label{display:block;font-size:12px;color:var(--muted);margin:0 0 6px}.field input[type=text],.field input[type=number]{width:100%;background:#080e0a;border:1px solid var(--line);color:white;border-radius:10px;padding:11px}
+.track{display:grid;grid-template-columns:42px 1fr 1fr 90px 34px;gap:9px;align-items:center;padding:10px 0;border-bottom:1px solid #243128}.track:last-child{border:0}.num{color:var(--green);font-weight:800;text-align:center}.track input{min-width:0;width:100%;background:#080e0a;border:1px solid var(--line);color:white;border-radius:8px;padding:9px}.remove{background:#392020;color:#ffb5b5;border:0;border-radius:8px;padding:8px;cursor:pointer}
+.progress{height:9px;border-radius:99px;background:#263229;overflow:hidden;margin:12px 0}.bar{height:100%;width:0;background:var(--green);transition:width .2s}.status{white-space:pre-wrap;color:var(--muted);font-size:13px;line-height:1.5}.good{color:var(--green)}.warn{color:#ffd27a}
+footer{color:#718078;font-size:12px;text-align:center;padding:16px}
+@media(max-width:600px){.track{grid-template-columns:28px 1fr 1fr 70px 30px;gap:5px}.track input{padding:8px;font-size:12px}}
+</style>
+</head>
+<body>
+<header><small>BEDROCK RESOURCE PACK TOOL</small><h1>Music Texture Creator <span style="color:#1ed760">●</span></h1><p>Personalize sua textura de músicas e importe o resultado no Minecraft Bedrock.</p></header>
+<main>
+<section class="panel">
+<h2>01 · Importar textura original</h2>
+<label class="drop" for="packFile"><strong>Toque para selecionar seu arquivo .mcpack</strong><div class="hint">A textura original será preservada e os arquivos de música serão substituídos/adicionados.</div></label>
+<input id="packFile" type="file" accept=".mcpack,.zip,application/zip">
+<div id="packInfo" class="filetag">Nenhuma textura selecionada.</div>
+</section>
+<section class="panel">
+<h2>02 · Adicionar músicas</h2>
+<div class="hint">Adicione até 5 arquivos por vez. Você pode repetir o processo quantas vezes quiser. O site converte áudio/vídeo para OGG para usar no pacote.</div>
+<div style="height:12px"></div>
+<label class="drop" for="audioFiles"><strong>＋ Selecionar até 5 arquivos</strong><div class="hint">MP3, MP4, M4A, WAV, AAC, FLAC, OGG, WebM e outros formatos reconhecidos pelo FFmpeg.</div></label>
+<input id="audioFiles" type="file" accept="audio/*,video/*,.mp3,.mp4,.m4a,.wav,.aac,.flac,.ogg,.webm,.mov" multiple>
+<div id="audioInfo" class="filetag">Nenhum áudio selecionado.</div>
+<div style="height:14px"></div><div class="row"><button class="btn" id="convertBtn" disabled>Converter e adicionar</button><span class="hint" id="convertHint"></span></div>
+<div class="progress"><div class="bar" id="bar"></div></div><div class="status" id="status">Aguardando arquivos.</div>
+</section>
+<section class="panel">
+<h2>03 · Organizar lista</h2>
+<div class="hint">Edite título e artista. Use os botões de ordem para posicionar as músicas. A duração é detectada automaticamente quando o navegador consegue ler o arquivo.</div>
+<div id="tracks"><div class="hint" style="padding:14px 0">As músicas adicionadas aparecerão aqui.</div></div>
+</section>
+<section class="panel">
+<h2>04 · Nome e versão do pacote</h2>
+<div class="grid">
+<div class="field"><label>Nome do pacote</label><input id="packName" type="text" value="Spotify Personalizado"></div>
+<div class="field"><label>Descrição</label><input id="packDesc" type="text" value="Textura de músicas personalizada"></div>
+<div class="field"><label>Versão principal (será incrementada)</label><input id="version" type="text" value="10.0.0"></div>
+</div>
+<p class="hint">O UUID original será mantido para tentar atualizar o pacote já instalado. A atualização depende também da forma como o Minecraft reconhece o pacote e da versão do jogo.</p>
+</section>
+<section class="panel">
+<h2>05 · Exportar</h2>
+<div class="row"><button class="btn" id="exportBtn" disabled>Montar e baixar .mcpack</button><span class="hint" id="exportHint">Importe a textura e adicione ao menos uma música.</span></div>
+<div class="status" id="exportStatus"></div>
+</section>
+<footer>O processamento acontece no navegador. Seus arquivos não são enviados para um servidor por este site.</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script type="module">
+const $=id=>document.getElementById(id);
+let zip=null, packRoot="", tracks=[], ffmpeg=null, ffmpegLoading=null;
+const state=(msg)=>{$("status").textContent=msg};
+const setProgress=n=>$("bar").style.width=Math.max(0,Math.min(100,n))+"%";
+function safeName(s){return s.replace(/[\\/:*?"<>|]/g,"_").slice(0,90)||"musica"}
+function fmt(sec){if(!Number.isFinite(sec)||sec<0)return "0:00";return Math.floor(sec/60)+":"+String(Math.floor(sec%60)).padStart(2,"0")}
+async function durationOf(file){return new Promise(resolve=>{const u=URL.createObjectURL(file),a=new Audio();a.preload="metadata";a.onloadedmetadata=()=>{let d=fmt(a.duration);URL.revokeObjectURL(u);resolve(d)};a.onerror=()=>{URL.revokeObjectURL(u);resolve("0:00")};a.src=u})}
+function findRoot(files){let paths=Object.keys(files).filter(x=>!files[x].dir);let manifest=paths.find(x=>x.toLowerCase().endsWith("manifest.json"));if(!manifest)return null;return manifest.slice(0,manifest.lastIndexOf("manifest.json"))}
+$("packFile").addEventListener("change",async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{zip=await JSZip.loadAsync(f);packRoot=findRoot(zip.files);if(packRoot===null)throw Error("Não encontrei manifest.json dentro do arquivo.");
+ const m=JSON.parse(await zip.file(packRoot+"manifest.json").async("string"));
+ $("packInfo").textContent=`Textura carregada: ${f.name} · ${m.header?.name||"Sem nome"} · UUID ${m.header?.uuid||"não encontrado"}`;
+ $("packName").value=(m.header?.name||"Spotify").replace(/§./g,"");$("packDesc").value=(m.header?.description||"Textura personalizada").replace(/§./g,"");
+ let v=m.header?.version||[1,0,0];$("version").value=v.join(".");
+ $("exportBtn").disabled=tracks.length===0;
+ state("Textura analisada. UUID original preservado na exportação.");render();
+ }catch(err){zip=null;packRoot="";$("packInfo").textContent="Erro: "+err.message;state("Não foi possível abrir esta textura.");}
+});
+$("audioFiles").addEventListener("change",e=>{const fs=[...e.target.files];$("audioInfo").textContent=fs.length?`${fs.length} arquivo(s) selecionado(s): ${fs.map(f=>f.name).join(", ")}`:"Nenhum áudio selecionado."; $("convertBtn").disabled=!fs.length||!zip; $("convertHint").textContent=fs.length>5?"O limite por envio é 5 arquivos. Selecione no máximo cinco.":"";});
+async function getFFmpeg(){
+ if(ffmpeg)return ffmpeg;if(ffmpegLoading)return ffmpegLoading;
+ ffmpegLoading=(async()=>{
+  state("Carregando conversor de áudio (primeira utilização pode demorar)...");
+  const {FFmpeg}=await import("https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js");
+  const {toBlobURL}=await import("https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js");
+  const f=new FFmpeg();f.on("log",({message})=>{if(message) $("status").textContent=message.slice(-500)});
+  f.on("progress",({progress})=>setProgress(10+Math.round(progress*75)));
+  const base="https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd";
+  await f.load({coreURL:await toBlobURL(base+"/ffmpeg-core.js","text/javascript"),wasmURL:await toBlobURL(base+"/ffmpeg-core.wasm","application/wasm")});
+  ffmpeg=f;return f;
+ })();try{return await ffmpegLoading}finally{ffmpegLoading=null}
+}
+$("convertBtn").addEventListener("click",async()=>{
+ const files=[...$("audioFiles").files];if(!zip){state("Importe primeiro a textura.");return}if(files.length>5){state("Selecione no máximo cinco músicas por vez.");return}if(!files.length)return;
+ $("convertBtn").disabled=true;let ok=0;
+ try{const f=await getFFmpeg();
+  for(let i=0;i<files.length;i++){
+   const file=files[i],ext=(file.name.split(".").pop()||"bin").toLowerCase(),input="input_"+i+"."+ext,output="output_"+i+".ogg";
+   state(`Convertendo ${i+1}/${files.length}: ${file.name}\nAguarde...`);setProgress(0);
+   await f.writeFile(input,new Uint8Array(await file.arrayBuffer()));
+   await f.exec(["-i",input,"-vn","-c:a","libvorbis","-q:a","5",output]);
+   const data=await f.readFile(output);const blob=new Blob([data],{type:"audio/ogg"});
+   const dur=await durationOf(blob);tracks.push({title:file.name.replace(/\.[^.]+$/,""),artist:"",duration:dur,blob,source:file.name});
+   await f.deleteFile(input);await f.deleteFile(output);ok++;render();setProgress(Math.round((i+1)/files.length*100));
+  }
+  state(`${ok} música(s) convertida(s) para OGG e adicionada(s).`);$("audioInfo").textContent="Conversão concluída. Selecione outros arquivos para adicionar mais músicas."; $("audioFiles").value="";
+ }catch(err){state("Erro na conversão: "+(err.message||err)+"\nVerifique sua conexão e tente novamente.");}
+ $("convertBtn").disabled=false;$("exportBtn").disabled=!zip||tracks.length===0;
+});
+function render(){
+ const root=$("tracks");root.innerHTML="";
+ if(!tracks.length){root.innerHTML='<div class="hint" style="padding:14px 0">As músicas adicionadas aparecerão aqui.</div>';return}
+ tracks.forEach((t,i)=>{
+  const el=document.createElement("div");el.className="track";
+  el.innerHTML=`<div class="num">${i+1}</div><input aria-label="Título" value="${escapeHtml(t.title)}" placeholder="Nome da música"><input aria-label="Artista" value="${escapeHtml(t.artist)}" placeholder="Artista"><div class="hint">${t.duration}</div><div class="row" style="gap:3px"><button class="remove" title="Mover para cima" data-up="${i}">↑</button><button class="remove" title="Mover para baixo" data-down="${i}">↓</button><button class="remove" title="Remover" data-del="${i}">×</button></div>`;
+  const ins=el.querySelectorAll("input");ins[0].addEventListener("input",e=>t.title=e.target.value);ins[1].addEventListener("input",e=>t.artist=e.target.value);
+  root.appendChild(el);
+ });
+ root.querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>{let i=+b.dataset.up;if(i>0){[tracks[i-1],tracks[i]]=[tracks[i],tracks[i-1]];render()}});
+ root.querySelectorAll("[data-down]").forEach(b=>b.onclick=()=>{let i=+b.dataset.down;if(i<tracks.length-1){[tracks[i+1],tracks[i]]=[tracks[i],tracks[i+1]];render()}});
+ root.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{tracks.splice(+b.dataset.del,1);render();$("exportBtn").disabled=!zip||!tracks.length});
+ $("exportBtn").disabled=!zip||!tracks.length;
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function putText(path,text){zip.file(packRoot+path,text)}
+function nextVersion(v){let a=v.split(".").map(x=>parseInt(x,10));while(a.length<3)a.push(0);if(a.some(x=>!Number.isFinite(x)||x<0))a=[1,0,0];a[2]++;return a}
+$("exportBtn").addEventListener("click",async()=>{
+ if(!zip||!tracks.length)return;
+ $("exportBtn").disabled=true;$("exportStatus").textContent="Preparando pacote...";
+ try{
+  const mf=zip.file(packRoot+"manifest.json");if(!mf)throw Error("manifest.json não encontrado.");
+  const manifest=JSON.parse(await mf.async("string"));
+  manifest.header.name=$("packName").value.trim()||"Spotify Personalizado";
+  manifest.header.description=$("packDesc").value.trim()||"Textura de músicas personalizada";
+  const oldV=manifest.header.version||[1,0,0], entered=$("version").value.trim()||oldV.join(".");
+  const version=nextVersion(entered);manifest.header.version=version;
+  if(manifest.modules)manifest.modules.forEach(m=>m.version=version);
+  putText("manifest.json",JSON.stringify(manifest,null,2));
+  // Flatten a wrapper folder if the uploaded pack had one: Bedrock expects manifest.json at archive root.
+  if(packRoot){const files=Object.keys(zip.files).filter(p=>p.startsWith(packRoot)&&!zip.files[p].dir);for(const p of files){const target=p.slice(packRoot.length);if(target&&!zip.file(target))zip.file(target,zip.files[p]);} }
+  const root=packRoot;
+  const langPath=root+"texts/en_US.lang", langFile=zip.file(langPath);
+  let lang=langFile?await langFile.async("string"):"";
+  // Remove all old track labels, then write only the selected playlist.
+  lang=lang.split(/\r?\n/).filter(line=>!/^([1-4]name\.music\.\d+=)/.test(line)).join("\n");
+  const extra=[];
+  tracks.forEach((t,i)=>{let n=i+1,title=t.title||`Música ${n}`,artist=t.artist||title;extra.push(`1name.music.${n}= ${title} >`,`2name.music.${n}= ${n}`,`3name.music.${n}= ${artist} >`,`4name.music.${n}= ${t.duration||"?"}`);});
+  putText("texts/en_US.lang",lang.trimEnd()+"\n\n"+extra.join("\n")+"\n");
+  // Keep the save template in sync with the generated number of tracks.
+  const save=[];for(let i=1;i<=Math.max(20,tracks.length);i++)save.push(`1name.music.${i}= Nome >`,`2name.music.${i}= ${i}`,`3name.music.${i}= Artista >`,`4name.music.${i}= ?`);putText("texts/save.txt",save.join("\n")+"\n");
+  // Update audio event definitions.
+  const sdPath=root+"sounds/sound_definitions.json",sdFile=zip.file(sdPath);if(!sdFile)throw Error("sound_definitions.json não encontrado.");
+  const sd=JSON.parse(await sdFile.async("string"));
+  Object.keys(sd).filter(k=>/^phone\.music\.\d+$/.test(k)).forEach(k=>delete sd[k]);
+  const audioFolder=root+"sounds/phone/music/";
+  Object.keys(zip.files).filter(p=>p.startsWith(audioFolder)&&/music_\d+\.ogg$/i.test(p)).forEach(p=>delete zip.files[p]);
+  tracks.forEach((t,i)=>{const n=i+1;sd[`phone.music.${n}`]={category:"ui",sounds:[{name:`sounds/phone/music/music_${n}`,load_on_low_memory:true}]};zip.file(root+`sounds/phone/music/music_${n}.ogg`,t.blob);});
+  putText("sounds/sound_definitions.json",JSON.stringify(sd,null,2));
+  // Generate additional rows in the existing UI definition when more than 20 tracks are added.
+  const mainPath=root+"ui/phone/app/play/main.json",mainFile=zip.file(mainPath);
+  if(!mainFile)throw Error("Arquivo de interface main.json não encontrado.");
+  const main=JSON.parse(await mainFile.async("string"));
+  const controls=main.home_screen_content.controls;
+  const songRows=controls.filter(x=>Object.keys(x).some(k=>/^song\d+@phone_play_sounds\.row$/.test(k)));
+  const template=songRows[0];
+  main.home_screen_content.controls=controls.filter(x=>!Object.keys(x).some(k=>/^song\d+@phone_play_sounds\.row$/.test(k)));
+  const existing=0;
+  for(let n=existing+1;n<=tracks.length;n++){
+   const clone=JSON.parse(JSON.stringify(template));const oldKey=Object.keys(clone)[0];const val=clone[oldKey];clone[`song${n}@phone_play_sounds.row`]=val;delete clone[oldKey];
+   const v=clone[`song${n}@phone_play_sounds.row`];v.$name1=`1name.music.${n}`;v.$name2=`2name.music.${n}`;v.$name3=`3name.music.${n}`;v.$name4=`4name.music.${n}`;v.$button_content=`phone_play_sounds.play_icon_${n}`;v.$song=`phone.music.${n}`;controls.push(clone);
+  }
+  putText("ui/phone/app/play/main.json",JSON.stringify(main,null,2));
+  const uiSoundsPath=root+"ui/phone/app/play/sounds.json",uiFile=zip.file(uiSoundsPath);
+  if(uiFile){const ui=JSON.parse(await uiFile.async("string"));const iconTemplate=ui.play_icon_1;for(let n=1;n<=tracks.length;n++)if(!ui[`play_icon_${n}`])ui[`play_icon_${n}`]=JSON.parse(JSON.stringify(iconTemplate));putText("ui/phone/app/play/sounds.json",JSON.stringify(ui,null,2));}
+  $("exportStatus").textContent="Gerando arquivo .mcpack...";setProgress(80);
+  // If original archive used a wrapper folder, remove its duplicate after copying root files.
+  if(root){for(const p of Object.keys(zip.files))if(p.startsWith(root))delete zip.files[p];}
+  const blob=await zip.generateAsync({type:"blob",compression:"DEFLATE",compressionOptions:{level:6}},m=>setProgress(80+Math.round(m.percent*.2)));
+  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=safeName($("packName").value||"Spotify_Personalizado")+".mcpack";a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  $("exportStatus").innerHTML='<span class="good">Pacote gerado!</span> Importe o arquivo baixado no Minecraft. Faça um backup da textura original antes de substituir.';
+ }catch(err){$("exportStatus").textContent="Não foi possível exportar: "+(err.message||err);}
+ $("exportBtn").disabled=false;
+});
+</script>
+</body></html>
